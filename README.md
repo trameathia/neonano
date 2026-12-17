@@ -185,7 +185,7 @@ These 21 file types have built-in highlighting. The file type is picked from the
 | Diff / patch | `diff` | `.diff`, `.patch` |
 | Dockerfile | `dockerfile` | `Dockerfile`, `Containerfile` |
 
-The definitions live in [`runtime/syntax.lua`](runtime/syntax.lua). To add a language, or change one, call `nn.syntax{...}` in your config (see [Syntax](#syntax) under the Lua API). Language-server features (completion, diagnostics and so on) are a separate list; see [Language servers](#language-servers).
+The definitions live in [`runtime/syntax.lua`](runtime/syntax.lua). To add a language, or change one, call `nn.syntax{...}` in your config (see "Syntax" under [Lua API](#lua-api)). Language-server features (completion, diagnostics and so on) are a separate list; see [Language servers](#language-servers).
 
 ## Configuration
 
