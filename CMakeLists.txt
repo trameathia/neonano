@@ -60,6 +60,10 @@ else()
   set(LIBUV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   set(LIBUV_BUILD_BENCH OFF CACHE BOOL "" FORCE)
   add_subdirectory(deps/libuv EXCLUDE_FROM_ALL)
+  if(CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
+    # GCC 14+ turns this libuv warning (win/util.c) into an error; it's harmless there
+    target_compile_options(uv_a PRIVATE -Wno-error=incompatible-pointer-types -Wno-incompatible-pointer-types)
+  endif()
   target_link_libraries(neonano PRIVATE nn_lua uv_a)
 endif()
 
