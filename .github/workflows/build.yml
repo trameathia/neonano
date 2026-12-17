@@ -19,6 +19,10 @@ jobs:
   linux:
     runs-on: ubuntu-22.04   # older glibc, so the binary runs on more distros
     steps:
+      - name: Release requested?
+        run: |
+          echo "event: ${{ github.event_name }}  ref: ${{ github.ref }}"
+          echo "release version input: '${{ github.event.inputs.version }}'"
       - uses: actions/checkout@v4
       - name: Build (bundled Lua + libuv)
         run: |
@@ -128,7 +132,7 @@ jobs:
           path: neonano-windows-x86_64.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.version != '')
     needs: [linux, windows-msvc, windows-mingw]
     runs-on: ubuntu-latest
     permissions:
@@ -141,7 +145,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.version || github.ref_name }}
+          TAG: ${{ github.event.inputs.version || github.ref_name }}
         run: |
           ls -la artifacts
           # create the release (and its tag) unless it already exists, e.g. made in the web UI
