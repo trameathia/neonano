@@ -1,0 +1,75 @@
+cmake_minimum_required(VERSION 3.13)
+project(neonano VERSION 0.2.0 LANGUAGES C)
+
+# By default neonano is built with the bundled Lua 5.4 and libuv (in deps/),
+# producing a single self-contained executable on Linux, macOS and Windows.
+option(NN_SYSTEM_DEPS "Link against system Lua 5.4 and libuv instead of the bundled copies" OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# ---- embedded Lua runtime ----
+file(GLOB NN_RUNTIME ${CMAKE_CURRENT_SOURCE_DIR}/runtime/*.lua)
+list(SORT NN_RUNTIME)
+set(NN_RUNTIME_C ${CMAKE_CURRENT_BINARY_DIR}/runtime_gen.c)
+string(REPLACE ";" "|" NN_RUNTIME_ARG "${NN_RUNTIME}")
+add_custom_command(
+  OUTPUT ${NN_RUNTIME_C}
+  COMMAND ${CMAKE_COMMAND} -DOUT=${NN_RUNTIME_C} -DFILES=${NN_RUNTIME_ARG} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  VERBATIM
+  DEPENDS ${NN_RUNTIME} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+  COMMENT "Embedding Lua runtime")
+
+add_executable(neonano
+  src/editor.c src/term.c src/buffer.c src/syntax.c
+  src/lua_api.c src/jobs.c src/platform.c ${NN_RUNTIME_C})
+target_include_directories(neonano PRIVATE src)
+
+if(NN_SYSTEM_DEPS)
+  find_package(PkgConfig REQUIRED)
+  pkg_search_module(LUA REQUIRED lua5.4 lua-5.4 lua54 lua>=5.4)
+  pkg_search_module(LIBUV REQUIRED libuv)
+  target_include_directories(neonano PRIVATE ${LUA_INCLUDE_DIRS} ${LIBUV_INCLUDE_DIRS})
+  target_link_directories(neonano PRIVATE ${LUA_LIBRARY_DIRS} ${LIBUV_LIBRARY_DIRS})
+  target_link_libraries(neonano PRIVATE ${LUA_LIBRARIES} ${LIBUV_LIBRARIES})
+else()
+  # Lua 5.4 (static)
+  file(GLOB LUA_SRC ${CMAKE_CURRENT_SOURCE_DIR}/deps/lua/l*.c)
+  add_library(nn_lua STATIC ${LUA_SRC})
+  target_include_directories(nn_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/deps/lua)
+  if(APPLE)
+    target_compile_definitions(nn_lua PRIVATE LUA_USE_MACOSX)
+  elseif(UNIX)
+    target_compile_definitions(nn_lua PRIVATE LUA_USE_POSIX)
+  endif()
+  if(UNIX)
+    target_link_libraries(nn_lua PUBLIC m)
+  endif()
+  set_target_properties(nn_lua PROPERTIES C_STANDARD 99)
+
+  # libuv (static)
+  set(LIBUV_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+  set(LIBUV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(LIBUV_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+  add_subdirectory(deps/libuv EXCLUDE_FROM_ALL)
+  target_link_libraries(neonano PRIVATE nn_lua uv_a)
+endif()
+
+if(MSVC)
+  target_compile_definitions(neonano PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)
+  target_compile_options(neonano PRIVATE /utf-8)
+else()
+  target_compile_options(neonano PRIVATE -Wall -Wextra -Wno-unused-parameter)
+endif()
+if(MINGW)
+  # one .exe with no extra DLLs to ship
+  target_link_options(neonano PRIVATE -static -municode)
+endif()
+if(WIN32)
+  target_compile_definitions(neonano PRIVATE UNICODE _UNICODE)
+endif()
+
+install(TARGETS neonano RUNTIME DESTINATION bin)

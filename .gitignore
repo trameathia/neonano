@@ -1,0 +1,7 @@
+neonano
+neonano.exe
+tools/embed
+src/*.o
+src/runtime_gen.c
+build*/
+__pycache__/
