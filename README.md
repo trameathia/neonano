@@ -1,5 +1,7 @@
 # neonano
 
+[![build](https://github.com/trameathia/neonano/actions/workflows/build.yml/badge.svg)](https://github.com/trameathia/neonano/actions/workflows/build.yml)
+
 **nano's simplicity, Neovim's extensibility.**
 
 neonano is a modeless terminal text editor. It opens and behaves like GNU nano: you type and the text goes in, `^S` saves, `^X` exits, and the shortcut bar sits at the bottom. Underneath, it has what made Neovim take over from Vim:
@@ -17,11 +19,15 @@ It's written in C with embedded Lua and libuv, the same stack as Neovim.
 
 ![neonano editing Python and Lua side by side, with a pyright error shown](screenshot.png)
 
+## Download
+
+Prebuilt binaries for Windows (x64), Linux (x64) and macOS (Apple Silicon) are attached to each [release](https://github.com/trameathia/neonano/releases). Unpack and run `neonano`, or `neonano.exe` on Windows. Nothing else needs installing.
+
 ## Building
 
 ### Any platform (CMake, recommended)
 
-You need CMake 3.13 or newer and a C compiler. Lua and libuv are included in `deps/`, so there's nothing else to install.
+You need CMake 3.15 or newer and a C compiler. Lua and libuv are included in `deps/`, so there's nothing else to install.
 
 ```sh
 cmake -S . -B build
@@ -313,6 +319,7 @@ runtime/*.lua   bootstrap, defaults/keymaps/commands, syntax defs, JSON, LSP cli
                 (compiled into the binary by cmake/embed.cmake or tools/embed.c)
 deps/           bundled Lua 5.4.7 and libuv 1.52.1 (both MIT licensed)
 tests/          pty-driven end-to-end tests
+.github/        CI: builds and tests on Linux, macOS and Windows; publishes releases for v* tags
 ```
 
 ## License

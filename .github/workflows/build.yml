@@ -1,0 +1,141 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04   # older glibc, so the binary runs on more distros
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (bundled Lua + libuv)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          ./build/neonano --version
+      - name: Build with system libraries (Makefile)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblua5.4-dev libuv1-dev pkg-config
+          make
+          ./neonano --version
+          make clean
+      - name: End-to-end tests
+        run: |
+          pip install pyte
+          cp build/neonano ./neonano
+          python3 tests/run_tests.py
+      - name: Package
+        run: |
+          mkdir -p dist/neonano-linux-x86_64
+          cp build/neonano README.md LICENSE dist/neonano-linux-x86_64/
+          cp -r examples dist/neonano-linux-x86_64/
+          tar -C dist -czf neonano-linux-x86_64.tar.gz neonano-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neonano-linux-x86_64
+          path: neonano-linux-x86_64.tar.gz
+
+  macos:
+    runs-on: macos-latest   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j
+          ./build/neonano --version
+      - name: End-to-end tests
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pyte
+          cp build/neonano ./neonano
+          .venv/bin/python tests/run_tests.py
+      - name: Package
+        run: |
+          mkdir -p dist/neonano-macos-arm64
+          cp build/neonano README.md LICENSE dist/neonano-macos-arm64/
+          cp -r examples dist/neonano-macos-arm64/
+          tar -C dist -czf neonano-macos-arm64.tar.gz neonano-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neonano-macos-arm64
+          path: neonano-macos-arm64.tar.gz
+
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Visual Studio
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          ./build/Release/neonano.exe --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Check it needs no extra DLLs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem -Recurse "$vs\VC\Tools\MSVC" -Filter dumpbin.exe | Where-Object FullName -like '*Hostx64\x64*' | Select-Object -First 1
+          & $dumpbin.FullName /dependents build/Release/neonano.exe
+          $deps = & $dumpbin.FullName /dependents build/Release/neonano.exe | Out-String
+          if ($deps -match 'VCRUNTIME') { Write-Error "linked against the VC++ runtime DLL"; exit 1 }
+
+  windows-mingw:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja zip
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          ./build/neonano.exe --version
+      - name: Package
+        run: |
+          mkdir -p dist/neonano-windows-x86_64
+          cp build/neonano.exe README.md LICENSE dist/neonano-windows-x86_64/
+          cp -r examples dist/neonano-windows-x86_64/
+          cd dist && zip -r ../neonano-windows-x86_64.zip neonano-windows-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neonano-windows-x86_64
+          path: neonano-windows-x86_64.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos, windows-msvc, windows-mingw]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la artifacts
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "neonano ${GITHUB_REF_NAME#v}" \
+            --generate-notes
