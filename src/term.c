@@ -31,9 +31,11 @@ void term_write(const char *s, size_t n) {
     }
 }
 
+void term_puts(const char *s) { term_write(s, strlen(s)); }
+
 void term_set_mouse(int on) {
-    if (on) term_write("\x1b[?1000h\x1b[?1002h\x1b[?1006h", 24);
-    else    term_write("\x1b[?1006l\x1b[?1002l\x1b[?1000l", 24);
+    if (on) term_puts("\x1b[?1000h\x1b[?1002h\x1b[?1006h");
+    else    term_puts("\x1b[?1006l\x1b[?1002l\x1b[?1000l");
 }
 
 /* ---------------- input plumbing ---------------- */
@@ -95,13 +97,13 @@ void term_init(void) {
     set_raw(1);
     uv_read_start((uv_stream_t *)&tty_in, alloc_cb, read_cb);
     /* alt screen, bracketed paste, clear */
-    term_write("\x1b[?1049h\x1b[?2004h\x1b[H\x1b[2J", 20);
+    term_puts("\x1b[?1049h\x1b[?2004h\x1b[H\x1b[2J");
 }
 
 void term_restore(void) {
     if (!raw_on) return;
     term_set_mouse(0);
-    term_write("\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l", 25);
+    term_puts("\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l");
     uv_read_stop((uv_stream_t *)&tty_in);
     set_raw(0);
 }

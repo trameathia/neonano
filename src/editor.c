@@ -1759,7 +1759,8 @@ static void process_key(int k) {
 
 /* ======================= main ======================= */
 static void usage(void) {
-    printf("Usage: neonano [options] [[+LINE[,COL]] file]...\n\n"
+    printf("Usage: neonano [options] [[+LINE[,COL]] file]...\n"
+           "       (installed as `nn` too)\n\n"
            "Options:\n"
            "  -h, --help       Show this help\n"
            "  -v, --version    Show version\n"

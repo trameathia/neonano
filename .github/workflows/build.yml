@@ -45,6 +45,7 @@ jobs:
         run: |
           mkdir -p dist/neonano-linux-x86_64
           cp build/neonano README.md LICENSE dist/neonano-linux-x86_64/
+          ln -s neonano dist/neonano-linux-x86_64/nn
           cp -r examples dist/neonano-linux-x86_64/
           tar -C dist -czf neonano-linux-x86_64.tar.gz neonano-linux-x86_64
       - uses: actions/upload-artifact@v4
@@ -126,16 +127,20 @@ jobs:
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 50; exit 1 }
           & "$env:ProgramFiles\neonano\bin\neonano.exe" --version
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$env:ProgramFiles\neonano\bin\nn.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
           if ($path -notlike "*neonano\bin*") { Write-Error "bin folder was not added to PATH"; exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x','neonano-windows-x86_64.msi','/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
           if (Test-Path "$env:ProgramFiles\neonano\bin\neonano.exe") { Write-Error "uninstall left files behind"; exit 1 }
+          if (Test-Path "$env:ProgramFiles\neonano\bin\nn.exe") { Write-Error "uninstall left nn.exe behind"; exit 1 }
           Write-Output "install, PATH and uninstall OK"
       - name: Package zip
         run: |
           New-Item -ItemType Directory dist/neonano-windows-x86_64 | Out-Null
           Copy-Item build/Release/neonano.exe, README.md, LICENSE dist/neonano-windows-x86_64/
+          Copy-Item build/Release/neonano.exe dist/neonano-windows-x86_64/nn.exe
           Copy-Item -Recurse examples dist/neonano-windows-x86_64/
           Compress-Archive -Path dist/neonano-windows-x86_64 -DestinationPath neonano-windows-x86_64.zip
       - uses: actions/upload-artifact@v4

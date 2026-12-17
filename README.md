@@ -23,8 +23,8 @@ It's written in C with embedded Lua and libuv, the same stack as Neovim.
 
 Get the latest [release](https://github.com/trameathia/neonano/releases):
 
-- **Windows:** `neonano-windows-x86_64.msi` installs to Program Files and adds `neonano` to your PATH. Open a new terminal afterwards. If you'd rather not install, `neonano-windows-x86_64.zip` holds the same portable `neonano.exe`.
-- **Linux (x64):** `neonano-linux-x86_64.tar.gz`. Unpack it and run `./neonano`.
+- **Windows:** `neonano-windows-x86_64.msi` installs to Program Files and adds `neonano` and `nn` to your PATH. Open a new terminal afterwards. If you'd rather not install, `neonano-windows-x86_64.zip` holds the same portable `neonano.exe` and `nn.exe`.
+- **Linux (x64):** `neonano-linux-x86_64.tar.gz`. Unpack it and run `./nn`, or copy `neonano` and the `nn` link onto your PATH.
 - **macOS:** build from source (see below). Unpack and run `neonano`, or `neonano.exe` on Windows. Nothing else needs installing.
 
 ## Building
@@ -69,7 +69,7 @@ If you'd rather link against your system's Lua 5.4 and libuv:
 
 ```sh
 make
-sudo make install          # installs to /usr/local/bin (PREFIX=... to change)
+sudo make install          # installs neonano + the nn link to /usr/local/bin (PREFIX=... to change)
 ```
 
 With CMake, `-DNN_SYSTEM_DEPS=ON` does the same thing.
@@ -79,6 +79,8 @@ With CMake, `-DNN_SYSTEM_DEPS=ON` does the same thing.
 `python3 tests/run_tests.py` runs the end-to-end tests. They need `pip install pyte`, and work on Unix only, because they drive the editor through a pseudo-terminal.
 
 ## Usage
+
+`nn` is a short alias for `neonano`. Both are installed and work the same way.
 
 ```sh
 neonano file.txt              # open a file

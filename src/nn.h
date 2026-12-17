@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <lua.h>
 
-#define NN_VERSION "0.2.0"
+#define NN_VERSION "0.2.1"
 
 /* ---------- keys ---------- */
 enum {
@@ -198,6 +198,7 @@ int  term_eof(void);
 size_t term_buffered(void);
 void term_wait(int ms);
 void term_write(const char *s, size_t n);
+void term_puts(const char *s);
 void term_set_mouse(int on);
 extern volatile int g_resized;
 

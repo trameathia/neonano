@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.15)
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 cmake_policy(SET CMP0091 NEW)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-project(neonano VERSION 0.2.0 LANGUAGES C)
+project(neonano VERSION 0.2.1 LANGUAGES C)
 
 # By default neonano is built with the bundled Lua 5.4 and libuv (in deps/),
 # producing a single self-contained executable on Linux, macOS and Windows.
@@ -82,3 +82,9 @@ if(WIN32)
 endif()
 
 install(TARGETS neonano RUNTIME DESTINATION bin)
+# short alias: `nn`
+if(WIN32)
+  install(FILES $<TARGET_FILE:neonano> DESTINATION bin RENAME nn.exe)
+else()
+  install(CODE "execute_process(COMMAND \${CMAKE_COMMAND} -E create_symlink neonano \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/bin/nn\")")
+endif()

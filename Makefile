@@ -34,9 +34,10 @@ src/runtime_gen.o: src/runtime_gen.c
 install: neonano
 	install -d $(DESTDIR)$(PREFIX)/bin
 	install -m 755 neonano $(DESTDIR)$(PREFIX)/bin/neonano
+	ln -sf neonano $(DESTDIR)$(PREFIX)/bin/nn
 
 uninstall:
-	rm -f $(DESTDIR)$(PREFIX)/bin/neonano
+	rm -f $(DESTDIR)$(PREFIX)/bin/neonano $(DESTDIR)$(PREFIX)/bin/nn
 
 clean:
 	rm -f $(OBJ) neonano tools/embed src/runtime_gen.c

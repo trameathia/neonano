@@ -26,6 +26,8 @@
     <ComponentGroup Id="Program">
       <Component Directory="BINFOLDER">
         <File Source="$(BinDir)\neonano.exe" KeyPath="yes" />
+        <!-- short alias: `nn` -->
+        <File Id="nn.exe" Source="$(BinDir)\neonano.exe" Name="nn.exe" />
         <!-- put bin\ on the system PATH; removed again on uninstall -->
         <Environment Id="PathEntry" Name="PATH" Value="[BINFOLDER]" Part="last"
                      Action="set" System="yes" Permanent="no" />

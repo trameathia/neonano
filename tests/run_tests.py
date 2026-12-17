@@ -49,7 +49,13 @@ def type_save_quit():
     assert read(p) == "hello\nworld\n", repr(read(p))
     n.keys("C-x")
     time.sleep(0.2)
+    n.pump(0.3)
     assert not n.alive()
+    # the terminal must be restored exactly: leave the alternate screen,
+    # turn off mouse reporting and bracketed paste
+    for seq in (b"\x1b[?1049l", b"\x1b[?1000l", b"\x1b[?1006l", b"\x1b[?2004l", b"\x1b[?25h"):
+        assert seq in n.raw, seq
+    assert n.raw.rstrip(b"\r\n").endswith(b"\x1b[?1049l"), n.raw[-40:]
 
 
 @test
