@@ -21,7 +21,11 @@ It's written in C with embedded Lua and libuv, the same stack as Neovim.
 
 ## Download
 
-Prebuilt binaries for Windows (x64) and Linux (x64) are attached to each [release](https://github.com/trameathia/neonano/releases). On macOS, build from source (see below). Unpack and run `neonano`, or `neonano.exe` on Windows. Nothing else needs installing.
+Get the latest [release](https://github.com/trameathia/neonano/releases):
+
+- **Windows:** `neonano-windows-x86_64.msi` installs to Program Files and adds `neonano` to your PATH. Open a new terminal afterwards. If you'd rather not install, `neonano-windows-x86_64.zip` holds the same portable `neonano.exe`.
+- **Linux (x64):** `neonano-linux-x86_64.tar.gz`. Unpack it and run `./neonano`.
+- **macOS:** build from source (see below). Unpack and run `neonano`, or `neonano.exe` on Windows. Nothing else needs installing.
 
 ## Building
 
@@ -319,6 +323,7 @@ runtime/*.lua   bootstrap, defaults/keymaps/commands, syntax defs, JSON, LSP cli
                 (compiled into the binary by cmake/embed.cmake or tools/embed.c)
 deps/           bundled Lua 5.4.7 and libuv 1.52.1 (both MIT licensed)
 tests/          pty-driven end-to-end tests
+packaging/      Windows installer definition (WiX)
 .github/        CI: builds and tests on Linux and Windows (macOS job present but disabled); publishes releases
 ```
 

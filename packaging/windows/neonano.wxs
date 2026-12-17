@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- neonano Windows installer (WiX Toolset v5). Built by CI:
+     wix build packaging/windows/neonano.wxs -arch x64 -ext WixToolset.UI.wixext
+       -d Version=0.2.0 -d BinDir=path\to\exe -d SrcDir=. -o neonano-windows-x86_64.msi -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- UpgradeCode must never change: it lets new versions replace old ones. -->
+  <Package Name="neonano" Manufacturer="trameathia" Version="$(Version)"
+           UpgradeCode="C1FF7D68-2C21-487B-B3BF-8A885C6D985C" Scope="perMachine" Compressed="yes">
+    <SummaryInformation Description="neonano - nano's simplicity, Neovim's extensibility" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of neonano is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/trameathia/neonano" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/trameathia/neonano/issues" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="neonano">
+        <Directory Id="BINFOLDER" Name="bin" />
+        <Directory Id="EXAMPLESFOLDER" Name="examples">
+          <Directory Id="EXAMPLEPLUGINSFOLDER" Name="plugins" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="Program">
+      <Component Directory="BINFOLDER">
+        <File Source="$(BinDir)\neonano.exe" KeyPath="yes" />
+        <!-- put bin\ on the system PATH; removed again on uninstall -->
+        <Environment Id="PathEntry" Name="PATH" Value="[BINFOLDER]" Part="last"
+                     Action="set" System="yes" Permanent="no" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(SrcDir)\README.md" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(SrcDir)\LICENSE" Name="LICENSE.txt" />
+      </Component>
+      <Component Directory="EXAMPLESFOLDER">
+        <File Source="$(SrcDir)\examples\init.lua" />
+      </Component>
+      <Component Directory="EXAMPLEPLUGINSFOLDER">
+        <File Source="$(SrcDir)\examples\plugins\autosave.lua" />
+      </Component>
+      <Component Directory="EXAMPLEPLUGINSFOLDER">
+        <File Source="$(SrcDir)\examples\plugins\git.lua" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="neonano" Level="1">
+      <ComponentGroupRef Id="Program" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(SrcDir)\packaging\windows\license.rtf" />
+  </Package>
+</Wix>
