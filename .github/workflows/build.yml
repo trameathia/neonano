@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish a release with this tag (e.g. v0.2.0). Leave empty to just build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -120,7 +125,7 @@ jobs:
           path: neonano-windows-x86_64.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
     needs: [linux, macos, windows-msvc, windows-mingw]
     runs-on: ubuntu-latest
     permissions:
@@ -130,12 +135,15 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
-      - name: Create GitHub Release
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version || github.ref_name }}
         run: |
           ls -la artifacts
-          gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "neonano ${GITHUB_REF_NAME#v}" \
-            --generate-notes
+          # create the release (and its tag) unless it already exists, e.g. made in the web UI
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "neonano ${TAG#v}" --generate-notes
+          fi
+          gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
