@@ -29,6 +29,8 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j
           ./build/neonano --version
+      - name: Update check (talks to the GitHub API)
+        run: ./build/neonano --check-update
       - name: Build with system libraries (Makefile)
         run: |
           sudo apt-get update
@@ -97,6 +99,11 @@ jobs:
         run: |
           ./build/Release/neonano.exe --version
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Update check (spawns curl, reads its output, parses JSON)
+        run: |
+          $out = ./build/Release/neonano.exe --check-update 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0 -or $out -notmatch 'up to date|is available') { exit 1 }
       - name: Check it needs no extra DLLs
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
@@ -129,13 +136,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & "$env:ProgramFiles\neonano\bin\nn.exe" --version
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          $lnk = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\neonano.lnk"
+          if (-not (Test-Path $lnk)) { Write-Error "Start menu shortcut missing"; exit 1 }
           $path = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
           if ($path -notlike "*neonano\bin*") { Write-Error "bin folder was not added to PATH"; exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x','neonano-windows-x86_64.msi','/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
           if (Test-Path "$env:ProgramFiles\neonano\bin\neonano.exe") { Write-Error "uninstall left files behind"; exit 1 }
           if (Test-Path "$env:ProgramFiles\neonano\bin\nn.exe") { Write-Error "uninstall left nn.exe behind"; exit 1 }
-          Write-Output "install, PATH and uninstall OK"
+          if (Test-Path $lnk) { Write-Error "uninstall left the Start menu shortcut"; exit 1 }
+          Write-Output "install, Start menu, PATH and uninstall OK"
       - name: Package zip
         run: |
           New-Item -ItemType Directory dist/neonano-windows-x86_64 | Out-Null

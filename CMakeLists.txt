@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.15)
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 cmake_policy(SET CMP0091 NEW)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-project(neonano VERSION 0.2.1 LANGUAGES C)
+project(neonano VERSION 0.3.0 LANGUAGES C)
 
 # By default neonano is built with the bundled Lua 5.4 and libuv (in deps/),
 # producing a single self-contained executable on Linux, macOS and Windows.
@@ -28,9 +28,16 @@ add_custom_command(
   DEPENDS ${NN_RUNTIME} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
   COMMENT "Embedding Lua runtime")
 
-add_executable(neonano
-  src/editor.c src/term.c src/buffer.c src/syntax.c
+set(NN_SOURCES src/editor.c src/term.c src/buffer.c src/syntax.c
   src/lua_api.c src/jobs.c src/platform.c ${NN_RUNTIME_C})
+if(WIN32)
+  # icon + version info shown in Explorer, the Start menu and Add/Remove Programs
+  enable_language(RC)
+  set(NN_ICON_PATH ${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/neonano.ico)
+  configure_file(packaging/windows/neonano.rc.in ${CMAKE_CURRENT_BINARY_DIR}/neonano.rc @ONLY)
+  list(APPEND NN_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/neonano.rc)
+endif()
+add_executable(neonano ${NN_SOURCES})
 target_include_directories(neonano PRIVATE src)
 
 if(NN_SYSTEM_DEPS)

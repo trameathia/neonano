@@ -11,9 +11,13 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of neonano is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <Icon Id="neonano.ico" SourceFile="$(SrcDir)\packaging\windows\neonano.ico" />
+    <Property Id="ARPPRODUCTICON" Value="neonano.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/trameathia/neonano" />
     <Property Id="ARPHELPLINK" Value="https://github.com/trameathia/neonano/issues" />
 
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="PersonalFolder" />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="neonano">
         <Directory Id="BINFOLDER" Name="bin" />
@@ -25,7 +29,12 @@
 
     <ComponentGroup Id="Program">
       <Component Directory="BINFOLDER">
-        <File Source="$(BinDir)\neonano.exe" KeyPath="yes" />
+        <File Source="$(BinDir)\neonano.exe" KeyPath="yes">
+          <!-- Start menu entry; opens in your default terminal (Windows Terminal on Windows 11) -->
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="neonano"
+                    Description="nano's simplicity, Neovim's extensibility"
+                    WorkingDirectory="PersonalFolder" Icon="neonano.ico" Advertise="no" />
+        </File>
         <!-- put bin\ on the system PATH; removed again on uninstall -->
         <Environment Id="PathEntry" Name="PATH" Value="[BINFOLDER]" Part="last"
                      Action="set" System="yes" Permanent="no" />

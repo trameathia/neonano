@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <lua.h>
 
-#define NN_VERSION "0.2.1"
+#define NN_VERSION "0.3.0"
 
 /* ---------- keys ---------- */
 enum {
@@ -158,6 +158,7 @@ typedef struct {
     int pending_key;
     int term_ready;
     int clean;
+    int cli;              /* running without a UI (nn --update) */
 } Editor;
 
 extern Editor E;
@@ -278,11 +279,13 @@ void lua_call_ref(int ref, const char *data, size_t len, int has_data);
 void lua_call_ref_int(int ref, int v);
 void lua_unref(int ref);
 void lua_shutdown(void);
+int  lua_run_cli(const char *mode);
 extern lua_State *L;
 
 /* ---------- jobs.c ---------- */
 int  job_spawn(char **argv, int ref_out, int ref_err, int ref_exit, const char *cwd);
 const char *job_last_error(void);
+int  job_spawn_detached(char **argv, const char *cwd);
 int  job_send(int id, const char *data, size_t len);
 void job_close_stdin(int id);
 void job_kill(int id);

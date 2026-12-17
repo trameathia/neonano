@@ -258,3 +258,4 @@ end
 require("nn.syntax")
 require("nn.defaults")
 nn.lsp = require("nn.lsp")
+nn.update = require("nn.update")

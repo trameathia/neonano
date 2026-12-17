@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import NN
 
 TMP = tempfile.mkdtemp(prefix="nntest")
-ENV = {"HOME": TMP, "XDG_CONFIG_HOME": os.path.join(TMP, "cfg")}
+ENV = {"HOME": TMP, "XDG_CONFIG_HOME": os.path.join(TMP, "cfg"), "NEONANO_NO_UPDATE_CHECK": "1"}
 passed = failed = 0
 
 

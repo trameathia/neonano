@@ -62,6 +62,7 @@ void editor_message(int err, const char *fmt, ...) {
     va_end(ap);
     E.msg_is_err = err;
     E.msg_age = 0;
+    if (E.cli) { fprintf(err ? stderr : stdout, "%s\n", E.msg); fflush(stdout); E.msg[0] = 0; }
 }
 
 /* ======================= append buffer ======================= */
@@ -622,6 +623,7 @@ int editor_get_key(void) {
     for (;;) {
         if (g_resized) { g_resized = 0; term_get_size(&E.rows, &E.cols); E.dirty_screen = 1; }
         events_process();                 /* Lua callbacks from jobs and timers */
+        if (E.quit) return K_NONE;        /* e.g. the updater closed the editor */
         int k;
         if (term_try_key(&k)) { if (k != K_NONE) return k; continue; }
         if (term_eof()) { E.quit = 1; return K_NONE; }
@@ -1766,7 +1768,9 @@ static void usage(void) {
            "  -v, --version    Show version\n"
            "  --clean          Don't load the user config or plugins\n"
            "  -u FILE          Use FILE as the config instead of init.lua\n"
-           "  -R, --view       Open files read-only\n\n"
+           "  -R, --view       Open files read-only\n"
+           "  --update         Download and install the latest release\n"
+           "  --check-update   Only report whether a newer release exists\n\n"
 #ifdef _WIN32
            "Config: %%LOCALAPPDATA%%\\neonano\\init.lua\n");
 #else
@@ -1801,6 +1805,13 @@ int nn_main(int argc, char **argv) {
         if (!strcmp(a, "-h") || !strcmp(a, "--help")) { usage(); return 0; }
         if (!strcmp(a, "-v") || !strcmp(a, "--version")) { printf("neonano %s (%s, libuv %s, %s)\n", NN_VERSION, LUA_RELEASE, uv_version_string(), nn_os_name()); return 0; }
         if (!strcmp(a, "--clean")) { E.clean = 1; continue; }
+        if (!strcmp(a, "--update") || !strcmp(a, "--check-update")) {
+            E.cli = 1;
+            lua_setup();
+            int rc = lua_run_cli(!strcmp(a, "--update") ? "update" : "check");
+            lua_shutdown();
+            return rc;
+        }
         if (!strcmp(a, "-R") || !strcmp(a, "--view")) { readonly = 1; continue; }
         if (!strcmp(a, "-u") && i + 1 < argc) { g_user_config = argv[++i]; continue; }
         if (a[0] == '+' && a[1]) { pend_line = 0; pend_col = 0; sscanf(a + 1, "%d,%d", &pend_line, &pend_col); continue; }

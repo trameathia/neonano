@@ -23,9 +23,24 @@ It's written in C with embedded Lua and libuv, the same stack as Neovim.
 
 Get the latest [release](https://github.com/trameathia/neonano/releases):
 
-- **Windows:** `neonano-windows-x86_64.msi` installs to Program Files and adds `neonano` and `nn` to your PATH. Open a new terminal afterwards. If you'd rather not install, `neonano-windows-x86_64.zip` holds the same portable `neonano.exe` and `nn.exe`.
+- **Windows:** `neonano-windows-x86_64.msi` installs to Program Files, adds a Start menu entry, and puts `neonano` and `nn` on your PATH. Open a new terminal afterwards. The installer isn't code-signed yet, so SmartScreen may warn on first run; choose **More info → Run anyway**. If you'd rather not install, `neonano-windows-x86_64.zip` holds the same portable `neonano.exe` and `nn.exe`.
 - **Linux (x64):** `neonano-linux-x86_64.tar.gz`. Unpack it and run `./nn`, or copy `neonano` and the `nn` link onto your PATH.
 - **macOS:** build from source (see below). Unpack and run `neonano`, or `neonano.exe` on Windows. Nothing else needs installing.
+
+## Updating
+
+- **Inside the editor:** `^T update` checks GitHub for a newer release, then downloads and installs it.
+- **From a terminal:** `nn --update` does the same, and `nn --check-update` only reports.
+- **Automatically:** neonano checks once a day in the background and shows a one-line notice when a new version is out. Turn this off with `nn.update.auto_check = false` in your config, or set `NEONANO_NO_UPDATE_CHECK=1`.
+
+How each install gets updated:
+
+- **Windows (MSI):** neonano downloads the new installer and closes while it runs.
+- **Windows (zip):** the exe files are swapped next to each other.
+- **Linux:** the binary is replaced in place. If it lives somewhere you can't write to, such as `/usr/local/bin`, run `sudo nn --update`.
+- **macOS:** there are no prebuilt binaries yet, so `git pull` and rebuild.
+
+Downloads use `curl`, which is built into Windows 10 and 11.
 
 ## Building
 
@@ -89,6 +104,7 @@ neonano +42 file.py           # start on line 42 (+42,8 for a column too)
 neonano -R notes.md           # read-only
 neonano --clean               # skip your config and plugins
 neonano -u my.lua file        # use a different config file
+nn --update                   # update to the latest release
 ```
 
 `M-` means Alt, or Esc followed by the key, the same as in nano. `S-` is Shift.
@@ -250,6 +266,7 @@ nn.shell("cmd", function(output, code) end)     convenience wrapper (sh on Unix,
 nn.shell_cmd(cmdline)                           the argv used for shell commands; override to use e.g. PowerShell
 nn.executable(name), nn.resolve_cmd(argv)       PATH lookup (honours PATHEXT and .cmd shims on Windows)
 nn.os, nn.is_windows, nn.path_sep               platform info
+nn.update.update(), nn.update.latest(cb)        self-update (see "Updating")
 nn.readdir(dir), nn.stat(path), nn.realpath(path), nn.mkdirp(dir)
 ```
 
@@ -325,7 +342,7 @@ runtime/*.lua   bootstrap, defaults/keymaps/commands, syntax defs, JSON, LSP cli
                 (compiled into the binary by cmake/embed.cmake or tools/embed.c)
 deps/           bundled Lua 5.4.7 and libuv 1.52.1 (both MIT licensed)
 tests/          pty-driven end-to-end tests
-packaging/      Windows installer definition (WiX)
+packaging/      Windows installer (WiX), icon and version resource
 .github/        CI: builds and tests on Linux and Windows (macOS job present but disabled); publishes releases
 ```
 

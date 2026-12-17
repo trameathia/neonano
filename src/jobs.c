@@ -192,6 +192,29 @@ int job_spawn(char **argv, int ref_out, int ref_err, int ref_exit, const char *c
     return j->id;
 }
 
+/* Start a process that outlives neonano (e.g. an installer). No pipes. */
+static void detached_closed(uv_handle_t *h) { free(h); }
+
+int job_spawn_detached(char **argv, const char *cwd) {
+    uv_process_t *p = calloc(1, sizeof *p);
+    uv_stdio_container_t stdio[3];
+    for (int i = 0; i < 3; i++) stdio[i].flags = UV_IGNORE;
+    uv_process_options_t o;
+    memset(&o, 0, sizeof o);
+    o.file = argv[0];
+    o.args = argv;
+    o.cwd = (cwd && *cwd) ? cwd : NULL;
+    o.stdio_count = 3;
+    o.stdio = stdio;
+    o.flags = UV_PROCESS_DETACHED;
+    int r = uv_spawn(g_loop, p, &o);
+    if (r != 0) { last_spawn_error = uv_strerror(r); free(p); return -1; }
+    int pid = p->pid;
+    uv_unref((uv_handle_t *)p);
+    uv_close((uv_handle_t *)p, detached_closed);
+    return pid;
+}
+
 static void write_done(uv_write_t *req, int status) { (void)status; free(req); }
 
 int job_send(int id, const char *data, size_t len) {

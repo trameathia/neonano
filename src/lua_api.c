@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <uv.h>
+
+extern uv_loop_t *g_loop;
 
 lua_State *L = NULL;
 
@@ -365,6 +368,45 @@ static int l_readdir(lua_State *l) {
     lua_createtable(l, n, 0);
     for (int i = 0; i < n; i++) { lua_pushstring(l, names[i]); lua_rawseti(l, -2, i + 1); free(names[i]); }
     free(names);
+    return 1;
+}
+
+static int l_exepath(lua_State *l) {
+    char buf[4096];
+    size_t n = sizeof buf;
+    if (uv_exepath(buf, &n) != 0) return 0;
+    lua_pushlstring(l, buf, n);
+    return 1;
+}
+
+static int l_arch(lua_State *l) {
+    uv_utsname_t u;
+    if (uv_os_uname(&u) != 0) return 0;
+    lua_pushstring(l, u.machine);
+    return 1;
+}
+
+static int l_tmpdir(lua_State *l) {
+    char buf[4096];
+    size_t n = sizeof buf;
+    if (uv_os_tmpdir(buf, &n) != 0) return 0;
+    lua_pushlstring(l, buf, n);
+    return 1;
+}
+
+static int l_chmod(lua_State *l) { nn_chmod(luaL_checkstring(l, 1), (int)luaL_checkinteger(l, 2)); return 0; }
+
+static int l_spawn_detached(lua_State *l) {
+    luaL_checktype(l, 1, LUA_TTABLE);
+    int n = (int)luaL_len(l, 1);
+    if (n < 1) return luaL_error(l, "spawn_detached: empty command");
+    char **argv = calloc((size_t)n + 1, sizeof(char *));
+    for (int i = 0; i < n; i++) { lua_rawgeti(l, 1, i + 1); argv[i] = strdup(luaL_checkstring(l, -1)); lua_pop(l, 1); }
+    int pid = job_spawn_detached(argv, luaL_optstring(l, 2, NULL));
+    for (int i = 0; i < n; i++) free(argv[i]);
+    free(argv);
+    if (pid < 0) { lua_pushnil(l); lua_pushstring(l, job_last_error()); return 2; }
+    lua_pushinteger(l, pid);
     return 1;
 }
 
@@ -735,6 +777,8 @@ static const luaL_Reg api[] = {
     {"set_lines", l_set_lines}, {"insert", l_insert}, {"set_text", l_set_text},
     {"undo_group", l_undo_group}, {"readdir", l_readdir}, {"load", l_load},
     {"mkdirp", l_mkdirp}, {"realpath", l_realpath}, {"stat", l_stat},
+    {"exepath", l_exepath}, {"arch", l_arch}, {"tmpdir", l_tmpdir}, {"chmod", l_chmod},
+    {"spawn_detached", l_spawn_detached},
     {"cursor", l_cursor}, {"set_cursor", l_set_cursor},
     {"path", l_path}, {"filetype", l_filetype}, {"set_filetype", l_set_filetype},
     {"version_of", l_version}, {"modified", l_modified}, {"selection", l_selection},
@@ -808,6 +852,29 @@ void lua_load_config(void) {
     if (!get_nn_fn("_load_user_config")) return;
     if (g_user_config) lua_pushstring(L, g_user_config); else lua_pushnil(L);
     pcall(1, 0);
+}
+
+/* Headless mode for `nn --update`: run nn.update.cli(mode) and pump the event
+ * loop until it sets nn._cli_done. Returns the exit code it sets. */
+int lua_run_cli(const char *mode) {
+    if (!get_nn_fn("_cli")) return 1;
+    lua_pushstring(L, mode);
+    if (!pcall(1, 0)) return 1;
+    for (;;) {
+        events_process();
+        lua_getglobal(L, "nn");
+        lua_getfield(L, -1, "_cli_done");
+        int done = lua_toboolean(L, -1);
+        lua_pop(L, 2);
+        if (done) break;
+        uv_run(g_loop, UV_RUN_ONCE);
+    }
+    lua_getglobal(L, "nn");
+    lua_getfield(L, -1, "_cli_status");
+    int rc = (int)lua_tointeger(L, -1);
+    lua_pop(L, 2);
+    uv_run(g_loop, UV_RUN_NOWAIT);
+    return rc;
 }
 
 void lua_shutdown(void) {
