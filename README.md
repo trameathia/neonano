@@ -11,7 +11,7 @@ neonano is a modeless terminal text editor. It opens and behaves like GNU nano: 
 - **Async jobs and timers**: run shell commands and language servers without freezing the UI.
 - **Splits, tabs and multiple buffers**.
 - **Mouse support, bracketed paste, true color, UTF-8**.
-- **Syntax highlighting for 21 languages**. You can add more from Lua.
+- **Syntax highlighting for [21 languages](#supported-languages)**. You can add more from Lua.
 - **Runs natively on Linux, macOS, the BSDs and Windows.** It's built on libuv, the same cross-platform event-loop library Neovim uses.
 - **A single binary.** Lua 5.4 and libuv are bundled and statically linked, and the Lua runtime is compiled in. The Windows build is one `neonano.exe` with no DLLs to ship.
 
@@ -156,6 +156,36 @@ Prefer Ctrl-C/V/X/Z/Y/Q shortcuts? Put `nn.use_modern_keys()` in your config.
 | `lsp [status\|start\|stop\|restart\|log]` | Manage language servers |
 | `def`, `refs`, `hover`, `rename [new]`, `format`, `diagnostics`, `back` | LSP features |
 | `config`, `reload`, `messages`, `help` | Edit or reload your config, view the error log, get help |
+
+## Supported languages
+
+These 21 file types have built-in highlighting. The file type is picked from the file's extension or name, or from its `#!` line. `^T syntax` lets you choose one by hand, and `^T syntax python` sets it directly.
+
+| Language | File type name | Detected from |
+|---|---|---|
+| C | `c` | `.c`, `.h` |
+| C++ | `cpp` | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx`, `.ino` |
+| Python | `python` | `.py`, `.pyw`, `.pyi`, `#!` python scripts |
+| Lua | `lua` | `.lua`, `#!` lua scripts |
+| JavaScript | `javascript` | `.js`, `.mjs`, `.cjs`, `.jsx`, `#!` node scripts |
+| TypeScript | `typescript` | `.ts`, `.tsx`, `.mts`, `.cts` |
+| Rust | `rust` | `.rs` |
+| Go | `go` | `.go` |
+| Shell (sh, Bash, Zsh) | `sh` | `.sh`, `.bash`, `.zsh`, `.bashrc`, `.zshrc`, `.profile`, `.bash_profile`, `#!` sh/bash/zsh scripts |
+| JSON | `json` | `.json`, `.jsonc` |
+| YAML | `yaml` | `.yaml`, `.yml` |
+| TOML | `toml` | `.toml` |
+| Makefile | `make` | `Makefile`, `makefile`, `GNUmakefile`, `.mk`, `.mak` |
+| HTML / XML / SVG | `html` | `.html`, `.htm`, `.xml`, `.svg` |
+| CSS / SCSS / Less | `css` | `.css`, `.scss`, `.less` |
+| Java / Kotlin | `java` | `.java`, `.kt` |
+| SQL | `sql` | `.sql` |
+| Ruby | `ruby` | `.rb`, `#!` ruby scripts |
+| Markdown | `markdown` | `.md`, `.markdown` |
+| Diff / patch | `diff` | `.diff`, `.patch` |
+| Dockerfile | `dockerfile` | `Dockerfile`, `Containerfile` |
+
+The definitions live in [`runtime/syntax.lua`](runtime/syntax.lua). To add a language, or change one, call `nn.syntax{...}` in your config (see [Syntax](#syntax) under the Lua API). Language-server features (completion, diagnostics and so on) are a separate list; see [Language servers](#language-servers).
 
 ## Configuration
 
