@@ -49,6 +49,9 @@ jobs:
           path: neonano-linux-x86_64.tar.gz
 
   macos:
+    # Disabled for now: macOS runners queue for a long time. Delete this line to re-enable
+    # (and add macos back to the release job's needs).
+    if: false
     runs-on: macos-latest   # Apple Silicon
     steps:
       - uses: actions/checkout@v4
@@ -126,7 +129,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
-    needs: [linux, macos, windows-msvc, windows-mingw]
+    needs: [linux, windows-msvc, windows-mingw]
     runs-on: ubuntu-latest
     permissions:
       contents: write
